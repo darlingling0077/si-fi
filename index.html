@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>场景执行工作台</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap');
+
+:root {
+  --bg: #f7f4ef;
+  --bg2: #eee9e0;
+  --bg3: #e5dfd4;
+  --ink: #1e1c18;
+  --ink2: #3a3730;
+  --muted: #8a8278;
+  --border: #d5cfc4;
+  --border2: #c5bdb0;
+  --gold: #b8860b;
+  --gold-light: #d4a017;
+  --red: #8b2a2a;
+  --green: #2a5a3a;
+  --blue: #1a3a5a;
+  --panel: #ffffff;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 14px; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+}
+
+/* ─── LAYOUT ─── */
+.app {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.topbar-logo {
+  font-family: 'DM Serif Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: #fff;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.topbar-logo span { color: var(--gold-light); }
+
+.topbar-divider {
+  width: 1px; height: 20px;
+  background: rgba(255,255,255,0.12);
+}
+
+.topbar-tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.tab-btn {
+  padding: 6px 16px;
+  font-size: 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-weight: 400;
+  background: transparent;
+  border: 1px solid transparent;
+  color: rgba(255,255,255,0.45);
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+
+.tab-btn.active {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+.tab-btn:hover:not(.active) { color: rgba(255,255,255,0.7); }
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 1px;
+}
+
+.progress-track {
+  width: 120px;
+  height: 3px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--gold-light);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.sidebar-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.add-scene-btn {
+  width: 24px; height: 24px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 300;
+  transition: background 0.15s;
+}
+
+.add-scene-btn:hover { background: var(--gold); }
+
+.scene-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.scene-item {
+  padding: 10px 20px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.12s;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.scene-item:hover { background: rgba(0,0,0,0.04); }
+
+.scene-item.active {
+  background: var(--panel);
+  border-left-color: var(--gold);
+}
+
+.scene-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  flex-shrink: 0;
+  margin-top: 4px;
+  transition: all 0.2s;
+}
+
+.scene-status.ready { border-color: var(--gold); background: var(--gold); }
+.scene-status.done { border-color: var(--green); background: var(--green); }
+
+.scene-info { flex: 1; min-width: 0; }
+
+.scene-num {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.scene-name {
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-item.active .scene-name { color: var(--ink); font-weight: 500; }
+
+.scene-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--bg3);
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.scene-tag.ready { background: rgba(184,134,11,0.1); color: var(--gold); }
+.scene-tag.done { background: rgba(42,90,58,0.1); color: var(--green); }
+
+/* ─── MAIN CONTENT ─── */
+.main {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── PANELS ─── */
+.panel {
+  display: none;
+  flex: 1;
+}
+
+.panel.active { display: flex; flex-direction: column; }
+
+/* ─── SCENE WORKSHOP PANEL ─── */
+.workshop {
+  padding: 32px 40px;
+  flex: 1;
+}
+
+.workshop-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.scene-title-area { flex: 1; }
+
+.scene-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.scene-title-input {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 8px;
+  transition: border-color 0.2s;
+}
+
+.scene-title-input:focus { border-bottom-color: var(--gold); }
+.scene-title-input::placeholder { color: var(--border2); font-weight: 300; }
+
+.workshop-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 28px;
+}
+
+.btn {
+  padding: 8px 18px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+  border: 1px solid transparent;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.btn-primary:hover { background: var(--gold); border-color: var(--gold); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover { border-color: var(--ink2); color: var(--ink); }
+
+.btn-danger {
+  background: transparent;
+  color: var(--red);
+  border-color: rgba(139,42,42,0.2);
+}
+
+.btn-danger:hover { background: rgba(139,42,42,0.06); }
+
+/* ─── FIVE QUESTIONS ─── */
+.five-q {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.five-q .q-full { grid-column: 1 / -1; }
+
+.q-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s;
+}
+
+.q-card:focus-within { border-color: var(--gold); }
+
+.q-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 13px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.q-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+
+.q-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.q-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 300;
+  outline: none;
+  resize: vertical;
+  min-height: 60px;
+  line-height: 1.6;
+  transition: border-color 0.2s;
+}
+
+.q-input:focus { border-color: var(--gold); }
+
+/* ─── WRITING TOOLS ─── */
+.tools-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.tool-pill {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.tool-pill:hover { border-color: var(--gold); background: rgba(184,134,11,0.03); }
+
+.tool-pill.active-tool { border-color: var(--gold); background: rgba(184,134,11,0.06); }
+
+.tp-icon { font-size: 18px; margin-bottom: 4px; }
+.tp-name { font-size: 12px; font-weight: 500; color: var(--ink2); }
+.tp-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ─── TOOL OUTPUT ─── */
+.tool-output {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+.tool-output.visible { display: block; }
+
+.to-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.to-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.to-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.to-content {
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.8;
+}
+
+.to-content .tip-block {
+  padding: 12px 16px;
+  background: var(--bg);
+  border-left: 2px solid var(--gold);
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+
+.to-content .tip-block:last-child { margin-bottom: 0; }
+
+.tip-block strong { color: var(--ink); font-weight: 600; }
+.tip-block .example { color: var(--muted); font-style: italic; margin-top: 4px; font-size: 12px; }
+
+/* ─── DRAFT AREA ─── */
+.draft-section { margin-bottom: 24px; }
+
+.draft-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.draft-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wordcount {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wordcount span { color: var(--gold); font-weight: 500; }
+
+.draft-textarea {
+  width: 100%;
+  min-height: 280px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink);
+  line-height: 2;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s;
+  letter-spacing: 0.3px;
+}
+
+.draft-textarea:focus { border-color: var(--gold); }
+.draft-textarea::placeholder { color: var(--border2); font-style: italic; }
+
+/* ─── REFERENCE PANEL ─── */
+.ref-panel {
+  padding: 32px 40px;
+  flex: 1;
+}
+
+.ref-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.ref-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+}
+
+.ref-card-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ref-card-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.ref-textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 12.5px;
+  font-weight: 300;
+  color: var(--ink);
+  line-height: 1.7;
+  outline: none;
+  resize: vertical;
+  min-height: 100px;
+  transition: border-color 0.2s;
+}
+
+.ref-textarea:focus { border-color: var(--gold); }
+
+/* ─── GUIDE PANEL ─── */
+.guide-panel {
+  padding: 32px 40px;
+  flex: 1;
+  max-width: 740px;
+}
+
+.guide-section { margin-bottom: 36px; }
+
+.guide-section-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.guide-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 18px 20px;
+}
+
+.gc-problem {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.gc-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+
+.gc-title .cross { text-decoration: line-through; opacity: 0.35; }
+.gc-title .arrow { color: var(--gold); margin: 0 4px; }
+
+.gc-tips {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gc-tips li {
+  font-size: 12px;
+  color: var(--muted);
+  padding-left: 14px;
+  position: relative;
+  line-height: 1.6;
+}
+
+.gc-tips li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  color: var(--gold);
+  font-size: 10px;
+  top: 3px;
+}
+
+.gc-tips li strong { color: var(--ink2); font-weight: 500; }
+
+.example-box {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--bg2);
+  border-left: 2px solid var(--gold);
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.7;
+}
+
+.example-box .label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--muted);
+  padding: 60px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 48px;
+  opacity: 0.3;
+}
+
+.empty-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  color: var(--ink2);
+}
+
+.empty-desc { font-size: 13px; line-height: 1.7; max-width: 320px; }
+
+.empty-btn {
+  margin-top: 8px;
+  padding: 10px 24px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.empty-btn:hover { background: var(--gold); }
+
+/* ─── PAGE TITLE ─── */
+.page-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.page-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+
+/* ─── NOTIFICATION ─── */
+.notif {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 20px;
+  font-size: 13px;
+  z-index: 1000;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+.notif.show { transform: translateY(0); opacity: 1; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+@media (max-width: 700px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 56px auto 1fr; height: auto; }
+  .sidebar { max-height: 200px; }
+  .five-q { grid-template-columns: 1fr; }
+  .guide-cards { grid-template-columns: 1fr; }
+  .tools-row { grid-template-columns: 1fr 1fr; }
+  .ref-grid { grid-template-columns: 1fr; }
+  .workshop { padding: 20px; }
+  .ref-panel, .guide-panel { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">Scene<span>Lab</span></div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-tabs">
+      <button class="tab-btn active" onclick="switchTab('workshop')">场景工作台</button>
+      <button class="tab-btn" onclick="switchTab('reference')">世界观 / 人物档案</button>
+      <button class="tab-btn" onclick="switchTab('guide')">写作技巧手册</button>
+    </div>
+    <div class="topbar-right">
+      <span class="progress-label" id="progress-label">0 / 0 场景</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">场景列表</span>
+      <button class="add-scene-btn" onclick="addScene()" title="新增场景">+</button>
+    </div>
+    <div class="scene-list" id="scene-list"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- WORKSHOP PANEL -->
+    <div class="panel active" id="panel-workshop">
+      <div id="empty-workshop" class="empty-state">
+        <div class="empty-icon">✦</div>
+        <div class="empty-title">选择或新建一个场景</div>
+        <div class="empty-desc">从左侧列表选择场景开始工作，或点击 + 新建你的第一个场景</div>
+        <button class="empty-btn" onclick="addScene()">+ 新建第一个场景</button>
+      </div>
+      <div id="scene-workshop" style="display:none">
+        <div class="workshop">
+          <div class="workshop-top">
+            <div class="scene-title-area">
+              <div class="scene-label" id="scene-label-num">SCENE 01</div>
+              <input class="scene-title-input" id="scene-title-input" placeholder="输入场景标题（例：主角在便利店遇到前任）" oninput="saveCurrentScene()">
+            </div>
+            <div class="workshop-actions">
+              <button class="btn btn-ghost" onclick="markDone()">标记完成</button>
+              <button class="btn btn-danger" onclick="deleteScene()">删除</button>
+            </div>
+          </div>
+
+          <!-- Five Questions -->
+          <div class="five-q" id="five-q-section">
+            <div class="q-card">
+              <div class="q-num">Q1</div>
+              <div class="q-label">从哪个感官细节切入？</div>
+              <div class="q-hint">视觉 / 声音 / 气味 / 触感 ——写一个具体的开场画面</div>
+              <textarea class="q-input" id="q1" placeholder="例：路灯照在湿透的人行道上，水坑里映着便利店的橘色招牌……" oninput="saveCurrentScene()"></textarea>
+            </div>
+            <div class="q-card">
+              <div class="q-num">Q2</div>
+              <div class="q-label">场景开始时，主角的状态？</div>
+              <div class="q-hint">情绪、身体状态、心里在想什么</div>
+              <textarea class="q-input" id="q2" placeholder="例：刚加完班，脑子里还在转着那串报错代码，整个人是麻的……" oninput="saveCurrentScene()"></textarea>
+            </div>
+            <div class="q-card">
+              <div class="q-num">Q3</div>
+              <div class="q-label">这个场景里，什么发生了变化？</div>
+              <div class="q-hint">情绪变化 / 信息变化 / 关系变化 ——必须有一个，否则这个场景可以删掉</div>
+              <textarea class="q-input" id="q3" placeholder="例：他知道了一件事，这件事改变了他对某人的看法……" oninput="saveCurrentScene()"></textarea>
+            </div>
+            <div class="q-card">
+              <div class="q-num">Q4</div>
+              <div class="q-label">场景结束时，和开始时有何不同？</div>
+              <div class="q-hint">主角的状态、关系、处境——要有一个东西不一样了</div>
+              <textarea class="q-input" id="q4" placeholder="例：他拿着那瓶还没开封的气泡水，站在门口，不知道该进去还是走……" oninput="saveCurrentScene()"></textarea>
+            </div>
+            <div class="q-card q-full">
+              <div class="q-num">Q5</div>
+              <div class="q-label">这个场景的最后一句话 / 最后一个画面是什么？</div>
+              <div class="q-hint">想好结尾，才能知道往哪里写。不用完美，一个方向就够</div>
+              <textarea class="q-input" id="q5" placeholder="例：他把那条消息删掉了，手机屏幕重新暗下去，像什么都没发生过。" oninput="saveCurrentScene()" style="min-height:50px"></textarea>
+            </div>
+          </div>
+
+          <!-- Tools -->
+          <div class="tools-row">
+            <div class="tool-pill" onclick="showTool('expression')">
+              <div class="tp-icon">🎬</div>
+              <div class="tp-name">情节→文字</div>
+              <div class="tp-desc">知道发生了什么，不知道怎么写</div>
+            </div>
+            <div class="tool-pill" onclick="showTool('dialogue')">
+              <div class="tp-icon">💬</div>
+              <div class="tp-name">对话修复</div>
+              <div class="tp-desc">对话写起来很假怎么办</div>
+            </div>
+            <div class="tool-pill" onclick="showTool('transition')">
+              <div class="tp-icon">⟿</div>
+              <div class="tp-name">场景过渡</div>
+              <div class="tp-desc">上下两个场景怎么衔接</div>
+            </div>
+          </div>
+
+          <!-- Tool Output -->
+          <div class="tool-output" id="tool-output">
+            <div class="to-header">
+              <span class="to-title" id="to-title">技巧提示</span>
+              <button class="to-close" onclick="closeTool()">×</button>
+            </div>
+            <div class="to-content" id="to-content"></div>
+          </div>
+
+          <!-- Draft -->
+          <div class="draft-section">
+            <div class="draft-header">
+              <span class="draft-label">正文草稿</span>
+              <span class="wordcount">已写 <span id="wc">0</span> 字</span>
+            </div>
+            <textarea class="draft-textarea" id="draft-textarea"
+              placeholder="五个问题填完后，从 Q1 的那个感官细节开始写第一句话——不用完美，只管往下走。"
+              oninput="updateWordCount(); saveCurrentScene()"></textarea>
+          </div>
+
+          <!-- Bottom Actions -->
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-primary" onclick="markDone()">✓ 标记此场景完成</button>
+            <button class="btn btn-ghost" onclick="nextScene()">下一个场景 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFERENCE PANEL -->
+    <div class="panel" id="panel-reference">
+      <div class="ref-panel">
+        <div class="page-title">世界观 · 人物档案</div>
+        <div class="page-sub">把你的设定和人物信息存在这里，写作时随时查阅。内容会自动保存在本地。</div>
+        <div class="ref-grid">
+          <div class="ref-card">
+            <div class="ref-card-title">🌆 世界观设定</div>
+            <div class="ref-card-sub">时代背景、城市环境、规则系统、重要地点等</div>
+            <textarea class="ref-textarea" id="ref-world" placeholder="例：故事发生在2024年的上海。主角所在的城中村即将被拆迁，居民们在最后三个月里……" oninput="saveRef()" style="min-height:200px"></textarea>
+          </div>
+          <div class="ref-card">
+            <div class="ref-card-title">👤 主角档案</div>
+            <div class="ref-card-sub">外貌、性格、口头禅、最大恐惧、最深的渴望</div>
+            <textarea class="ref-textarea" id="ref-protagonist" placeholder="姓名：&#10;年龄：&#10;外貌一句话：&#10;性格核心：&#10;最怕什么：&#10;最想要什么：&#10;标志性口头禅或动作：" oninput="saveRef()" style="min-height:200px"></textarea>
+          </div>
+          <div class="ref-card">
+            <div class="ref-card-title">👥 配角档案</div>
+            <div class="ref-card-sub">与主角的关系、他们的秘密动机</div>
+            <textarea class="ref-textarea" id="ref-chars" placeholder="每个配角写3行：&#10;【名字】与主角的关系 / 表面上想要什么 / 真正的动机" oninput="saveRef()" style="min-height:200px"></textarea>
+          </div>
+          <div class="ref-card">
+            <div class="ref-card-title">📌 故事核 · 主题</div>
+            <div class="ref-card-sub">你想通过这个故事说什么？迷失时回来看看这里</div>
+            <textarea class="ref-textarea" id="ref-theme" placeholder="一句话故事核：&#10;（例：一个在大城市漂泊的人，在最终离开前，意外发现了自己真正想留下来的理由）&#10;&#10;主题/想探讨的问题：" oninput="saveRef()" style="min-height:200px"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GUIDE PANEL -->
+    <div class="panel" id="panel-guide">
+      <div class="guide-panel">
+        <div class="page-title">写作技巧手册</div>
+        <div class="page-sub">针对你的三个卡点：情节表达 · 对话 · 场景过渡。需要时随时翻阅。</div>
+
+        <!-- Expression -->
+        <div class="guide-section">
+          <div class="guide-section-title">🎬 卡点 A · 知道情节，不知道怎么用文字表达</div>
+          <div class="guide-cards">
+            <div class="guide-card">
+              <div class="gc-problem">核心方法</div>
+              <div class="gc-title"><span class="cross">想情节</span><span class="arrow">→</span>拍电影</div>
+              <ul class="gc-tips">
+                <li>把自己想象成<strong>摄像机</strong>，只写镜头能捕捉到的东西</li>
+                <li>不要写「他很紧张」——摄像机看不到紧张，只能看到：<strong>他手指在桌面轻扣、他把杯子拿起来又放下</strong></li>
+                <li>先写「看得见的」，情绪和氛围会自然从细节里渗出来</li>
+              </ul>
+              <div class="example-box">
+                <div class="label">改写示例</div>
+                ✗ 她等了很久，心里越来越焦虑<br>
+                ✓ 她刷了第三遍朋友圈。咖啡已经凉了。窗外那辆车停了又走，走了又停。
+              </div>
+            </div>
+            <div class="guide-card">
+              <div class="gc-problem">启动方法</div>
+              <div class="gc-title">写不出第一句<span class="arrow">→</span>感官切入</div>
+              <ul class="gc-tips">
+                <li>每次打开新场景，<strong>先写一个感官细节</strong>：看到什么、听到什么、闻到什么</li>
+                <li>这个细节不需要完美，只是让你的注意力「进入」这个场景</li>
+                <li>好的感官开头会自动带出接下来的内容</li>
+              </ul>
+              <div class="example-box">
+                <div class="label">练习公式</div>
+                「[具体地点] + [一个感官细节] + 主角正在做什么」<br>
+                <em>例：地下室的荧光灯嗡嗡响着。他翻出那个旧盒子，打开，里面是——</em>
+              </div>
+            </div>
+            <div class="guide-card" style="grid-column: 1 / -1">
+              <div class="gc-problem">卡壳急救</div>
+              <div class="gc-title">写到一半卡住了<span class="arrow">→</span>三个出口</div>
+              <ul class="gc-tips">
+                <li><strong>出口 1「让情况变更糟」：</strong>主角刚稳住局面，马上再发生一件新的麻烦事——这个方法几乎对都市现实通杀</li>
+                <li><strong>出口 2「换视角停留」：</strong>暂时从主角视角退出，想象一个旁观者此刻看到的是什么画面</li>
+                <li><strong>出口 3「写[TODO]跳过」：</strong>在卡住的地方写 [TODO：这里需要一段过渡/冲突/反应]，直接跳到下一个你能写的地方</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dialogue -->
+        <div class="guide-section">
+          <div class="guide-section-title">💬 卡点 B · 人物对话写起来很假</div>
+          <div class="guide-cards">
+            <div class="guide-card">
+              <div class="gc-problem">根本原因</div>
+              <div class="gc-title"><span class="cross">台词腔</span><span class="arrow">→</span>潜台词</div>
+              <ul class="gc-tips">
+                <li>对话假，是因为人物<strong>直接说出了心里想的</strong>——真实的人不这样</li>
+                <li>写对话前先问：<strong>这个人真正想说的是什么，但他没有直说？</strong></li>
+                <li>让人物说一件事，心里想另一件事——这个落差就是张力</li>
+              </ul>
+              <div class="example-box">
+                <div class="label">对比</div>
+                ✗ 「我其实一直喜欢你，只是不敢说。」<br>
+                ✓ 「你今天头发……剪了？」（他低头，看了看手机）
+              </div>
+            </div>
+            <div class="guide-card">
+              <div class="gc-problem">实操技巧</div>
+              <div class="gc-title">对话四项删除法</div>
+              <ul class="gc-tips">
+                <li><strong>删打招呼：</strong>「你好啊」「还行」「那就好」——全删，直接进入正题</li>
+                <li><strong>删解释：</strong>人物不需要向对方解释自己的感受，用行动代替</li>
+                <li><strong>删完整句：</strong>真实的人说话经常不说完，用「——」截断</li>
+                <li><strong>加身体动作：</strong>说话时人是有动作的，动作本身就是一种表达</li>
+              </ul>
+            </div>
+            <div class="guide-card" style="grid-column: 1 / -1">
+              <div class="gc-problem">都市现实对话特点</div>
+              <div class="gc-title">怎么写出「这个人的声音」</div>
+              <ul class="gc-tips">
+                <li><strong>不同人说话方式要不一样：</strong>一个字都不想多说的人 vs 喜欢绕圈子的人 vs 什么都用「还行」回答的人</li>
+                <li><strong>口头禅和习惯用词：</strong>为每个主要角色设定1个他们特有的说话习惯，贯穿全文</li>
+                <li><strong>大声朗读测试：</strong>把对话大声读出来，凡是读起来像在背课文的，就是需要改的</li>
+              </ul>
+              <div class="example-box">
+                <div class="label">快速练习</div>
+                取你写的任意一段对话，把每句话后面加一个身体动作描写（不用「说」「道」，用动作）。对话会立刻真实很多。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transition -->
+        <div class="guide-section">
+          <div class="guide-section-title">⟿ 卡点 C · 场景与场景之间不知道怎么过渡</div>
+          <div class="guide-cards">
+            <div class="guide-card">
+              <div class="gc-problem">核心原则</div>
+              <div class="gc-title">过渡不是解释<span class="arrow">→</span>是传送</div>
+              <ul class="gc-tips">
+                <li>读者不需要知道两个场景「中间」发生了什么，只需要知道<strong>「我们现在到哪了」</strong></li>
+                <li>过渡越短越好，用一个细节「传送」读者就够了</li>
+                <li>不要写「就这样，几天后……」——直接跳进下一个场景的感官细节里</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <div class="gc-problem">三种过渡模板</div>
+              <div class="gc-title">直接套用</div>
+              <ul class="gc-tips">
+                <li><strong>时间跳跃：</strong>「三天后，他——」+ 直接进入下一个场景的动作</li>
+                <li><strong>情绪延续：</strong>上一场景末尾的情绪/意象，在下一场景开头呼应</li>
+                <li><strong>物件传递：</strong>某件东西从这个场景带到下一个场景，成为过渡的桥梁</li>
+              </ul>
+              <div class="example-box">
+                <div class="label">模板示例</div>
+                上个场景结尾：她把那封信叠好，塞进抽屉。<br>
+                下个场景开头：那封信在抽屉里放了一个星期。他妈问他最近在忙什么……
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+// ─── STATE ───
+let scenes = [];
+let currentId = null;
+let activeTab = 'workshop';
+
+const TOOLS = {
+  expression: {
+    title: '情节 → 文字 · 摄像机法',
+    content: `
+      <div class="tip-block">
+        <strong>第一步：把自己变成摄像机</strong><br>
+        只写镜头能「看见」的东西。情绪、内心状态，全部转化为具体动作或细节。
+        <div class="example">✗ 他很失落  →  ✓ 他把外套脱了又穿上，最后就那么抱着袖子站在门口</div>
+      </div>
+      <div class="tip-block">
+        <strong>第一句启动公式</strong><br>
+        [具体地点] + [感官细节] + [主角正在做什么]
+        <div class="example">例：凌晨三点，路边的烤串摊子还亮着灯。她坐在马路牙子上，手里攥着那张餐巾纸——</div>
+      </div>
+      <div class="tip-block">
+        <strong>卡住了：让情况变更糟</strong><br>
+        主角刚解决一个小问题，马上再来一个新麻烦。这个方法对都市现实几乎百发百中。
+      </div>
+    `
+  },
+  dialogue: {
+    title: '对话修复 · 潜台词法',
+    content: `
+      <div class="tip-block">
+        <strong>写对话前先问这个问题：</strong><br>
+        「这个人此刻真正想说的是什么——但他/她没有直说？」<br>把那个没说出来的话变成背景，让说出来的话绕着它转。
+      </div>
+      <div class="tip-block">
+        <strong>四项立刻删掉的内容</strong><br>
+        ① 打招呼类废话（直接进正题）<br>
+        ② 人物向对方解释自己的感受（改成动作）<br>
+        ③ 过于完整通顺的句子（用「——」截断）<br>
+        ④ 说话时没有任何身体动作（加上去）
+        <div class="example">✗「我不知道我们还有没有可能。」她说。<br>✓ 「你最近……」她摸了摸杯沿，「算了。」</div>
+      </div>
+      <div class="tip-block">
+        <strong>快速测试</strong><br>
+        把你写的对话大声读出来。凡是读起来像在背课文、太完整、太顺的句子——改掉。
+      </div>
+    `
+  },
+  transition: {
+    title: '场景过渡 · 传送门法',
+    content: `
+      <div class="tip-block">
+        <strong>核心原则：过渡不是解释，是传送</strong><br>
+        读者不需要知道两场景之间发生了什么，只需要知道「我们到哪了」。
+      </div>
+      <div class="tip-block">
+        <strong>三种即插即用模板</strong><br>
+        <strong>① 时间跳跃：</strong>「X天后，他——」直接进入下一场景第一个动作<br>
+        <strong>② 情绪呼应：</strong>把上一场景末尾的情绪/意象，在下一场景开头用不同形式呼应<br>
+        <strong>③ 物件桥梁：</strong>某个具体的物件从这个场景带到下个场景，成为过渡线索
+        <div class="example">上个结尾：她把那条短信删掉了，手机屏幕暗下去。<br>下个开头：两周后，她妈问她「那个男孩子怎么不来了」。</div>
+      </div>
+      <div class="tip-block">
+        <strong>万能出口</strong><br>
+        实在不知道怎么过渡？写「[TODO：过渡]」，直接跳进下一个场景——初稿阶段不需要完美的过渡。
+      </div>
+    `
+  }
+};
+
+// ─── INIT ───
+function init() {
+  loadData();
+  renderSceneList();
+  updateProgress();
+  if (scenes.length > 0) selectScene(scenes[0].id);
+}
+
+// ─── DATA ───
+function loadData() {
+  try {
+    const s = sessionStorage.getItem('scenelab_scenes');
+    const r = sessionStorage.getItem('scenelab_ref');
+    if (s) scenes = JSON.parse(s);
+    if (r) {
+      const ref = JSON.parse(r);
+      document.getElementById('ref-world').value = ref.world || '';
+      document.getElementById('ref-protagonist').value = ref.protagonist || '';
+      document.getElementById('ref-chars').value = ref.chars || '';
+      document.getElementById('ref-theme').value = ref.theme || '';
+    }
+    if (scenes.length === 0) addDefaultScenes();
+  } catch(e) {
+    addDefaultScenes();
+  }
+}
+
+function addDefaultScenes() {
+  scenes = [
+    { id: uid(), num: 1, title: '示例场景：主角的普通一天被打破', q1:'', q2:'', q3:'', q4:'', q5:'', draft:'', status:'blank' },
+  ];
+  saveData();
+}
+
+function saveData() {
+  try { sessionStorage.setItem('scenelab_scenes', JSON.stringify(scenes)); } catch(e){}
+}
+
+function saveRef() {
+  try {
+    const ref = {
+      world: document.getElementById('ref-world').value,
+      protagonist: document.getElementById('ref-protagonist').value,
+      chars: document.getElementById('ref-chars').value,
+      theme: document.getElementById('ref-theme').value,
+    };
+    sessionStorage.setItem('scenelab_ref', JSON.stringify(ref));
+  } catch(e){}
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ─── SCENES ───
+function addScene() {
+  const num = scenes.length + 1;
+  const s = { id: uid(), num, title:'', q1:'', q2:'', q3:'', q4:'', q5:'', draft:'', status:'blank' };
+  scenes.push(s);
+  saveData();
+  renderSceneList();
+  selectScene(s.id);
+  updateProgress();
+  setTimeout(() => document.getElementById('scene-title-input').focus(), 100);
+}
+
+function selectScene(id) {
+  currentId = id;
+  const s = scenes.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('empty-workshop').style.display = 'none';
+  document.getElementById('scene-workshop').style.display = 'block';
+  document.getElementById('scene-label-num').textContent = `SCENE ${String(s.num).padStart(2,'0')}`;
+  document.getElementById('scene-title-input').value = s.title;
+  document.getElementById('q1').value = s.q1 || '';
+  document.getElementById('q2').value = s.q2 || '';
+  document.getElementById('q3').value = s.q3 || '';
+  document.getElementById('q4').value = s.q4 || '';
+  document.getElementById('q5').value = s.q5 || '';
+  document.getElementById('draft-textarea').value = s.draft || '';
+  updateWordCount();
+  closeTool();
+  renderSceneList();
+  if (activeTab !== 'workshop') switchTab('workshop');
+}
+
+function saveCurrentScene() {
+  if (!currentId) return;
+  const s = scenes.find(x => x.id === currentId);
+  if (!s) return;
+  s.title = document.getElementById('scene-title-input').value;
+  s.q1 = document.getElementById('q1').value;
+  s.q2 = document.getElementById('q2').value;
+  s.q3 = document.getElementById('q3').value;
+  s.q4 = document.getElementById('q4').value;
+  s.q5 = document.getElementById('q5').value;
+  s.draft = document.getElementById('draft-textarea').value;
+  const filled = [s.q1, s.q2, s.q3, s.q4, s.q5].filter(x => x.trim()).length;
+  if (s.status === 'blank' && filled >= 2) s.status = 'ready';
+  saveData();
+  renderSceneList();
+  updateProgress();
+}
+
+function markDone() {
+  if (!currentId) return;
+  const s = scenes.find(x => x.id === currentId);
+  if (!s) return;
+  s.status = s.status === 'done' ? 'ready' : 'done';
+  saveData();
+  renderSceneList();
+  updateProgress();
+  showNotif(s.status === 'done' ? '✓ 场景已标记完成' : '场景已取消完成标记');
+}
+
+function deleteScene() {
+  if (!currentId) return;
+  if (scenes.length === 1) { showNotif('至少保留一个场景'); return; }
+  scenes = scenes.filter(x => x.id !== currentId);
+  scenes.forEach((s, i) => s.num = i + 1);
+  currentId = null;
+  saveData();
+  renderSceneList();
+  updateProgress();
+  document.getElementById('empty-workshop').style.display = 'flex';
+  document.getElementById('scene-workshop').style.display = 'none';
+  if (scenes.length > 0) selectScene(scenes[0].id);
+}
+
+function nextScene() {
+  const idx = scenes.findIndex(x => x.id === currentId);
+  if (idx < scenes.length - 1) selectScene(scenes[idx + 1].id);
+  else { addScene(); showNotif('已新建下一个场景'); }
+}
+
+function renderSceneList() {
+  const el = document.getElementById('scene-list');
+  el.innerHTML = scenes.map(s => `
+    <div class="scene-item ${s.id === currentId ? 'active' : ''}" onclick="selectScene('${s.id}')">
+      <div class="scene-status ${s.status}"></div>
+      <div class="scene-info">
+        <div class="scene-num">SCENE ${String(s.num).padStart(2,'0')}</div>
+        <div class="scene-name">${s.title || '（未命名场景）'}</div>
+      </div>
+      <div class="scene-tag ${s.status}">${s.status === 'done' ? '完成' : s.status === 'ready' ? '进行中' : '待填写'}</div>
+    </div>
+  `).join('');
+}
+
+function updateProgress() {
+  const done = scenes.filter(s => s.status === 'done').length;
+  const total = scenes.length;
+  document.getElementById('progress-label').textContent = `${done} / ${total} 场景`;
+  document.getElementById('progress-fill').style.width = total ? `${(done/total)*100}%` : '0%';
+}
+
+// ─── TOOLS ───
+function showTool(type) {
+  const t = TOOLS[type];
+  if (!t) return;
+  document.getElementById('to-title').textContent = t.title;
+  document.getElementById('to-content').innerHTML = t.content;
+  document.getElementById('tool-output').classList.add('visible');
+  document.querySelectorAll('.tool-pill').forEach(p => p.classList.remove('active-tool'));
+  event.currentTarget.classList.add('active-tool');
+}
+
+function closeTool() {
+  document.getElementById('tool-output').classList.remove('visible');
+  document.querySelectorAll('.tool-pill').forEach(p => p.classList.remove('active-tool'));
+}
+
+// ─── WORD COUNT ───
+function updateWordCount() {
+  const text = document.getElementById('draft-textarea').value;
+  const count = text.replace(/\s/g, '').length;
+  document.getElementById('wc').textContent = count;
+}
+
+// ─── TABS ───
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`panel-${tab}`).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.getAttribute('onclick').includes(tab)) b.classList.add('active');
+  });
+}
+
+// ─── NOTIFICATION ───
+function showNotif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─── START ───
+init();
+</script>
+</body>
+</html>
